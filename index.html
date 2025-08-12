@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!--// Document Metadata & SEO //-->>
+    <meta charset="UTF-8">
+    <title>Whitecap Whirlpool</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Immerse yourself in Whitecap Whirlpool, an interactive WebGL visualizer. Control the flow, zoom, brightness, hue, and detail to create your own mesmerizing digital abstract art. A creative coding experiment.">
+    <meta name="keywords" content="webgl, interactive art, visualizer, shader, creative coding, abstract art, digital art,Whitecap Whirlpool, hue shift, fractal">
+    <meta name="author" content="Chris Pirillo">
+    <link rel="canonical" href="https://pirillo.com/arcade/whitecap-whirlpool.html">
+
+    <!--// Open Graph / Facebook Card Metadata //-->>
+    <meta property="og:title" content="Whitecap Whirlpool">
+    <meta property="og:description" content="An interactive WebGL visualizer where you control the flow, color, and detail to create mesmerizing abstract art.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pirillo.com/arcade/whitecap-whirlpool.html">
+    <meta property="og:image" content="https://pirillo.com/arcade/images/whitecap-whirlpool.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="Pirillo's Arcade">
+
+    <!--// Twitter Card Metadata //-->>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@ChrisPirillo">
+    <meta name="twitter:creator" content="@ChrisPirillo">
+    <meta name="twitter:title" content="Whitecap Whirlpool">
+    <meta name="twitter:description" content="An interactive WebGL visualizer where you control the flow, color, and detail to create mesmerizing abstract art.">
+    <meta name="twitter:image" content="https://pirillo.com/arcade/images/whitecap-whirlpool.png">
+
+    <!--// Performance & Resource Hints //-->>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap"></noscript>
+    
+    <!--// Tailwind CSS is required for UI styling and is not deferred to prevent FOUC (Flash of Unstyled Content) //-->>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!--// Google Analytics //-->>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1CQ4D3VQ3L');
+    </script>
+
+    <!--// Critical CSS: Inlined for fastest rendering of initial layout //-->>
+    <style>
+        body {
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            background-color: #000;
+            /* Explicitly set background to prevent flashes on load */
+        }
+        #glCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw; /* Use viewport units for explicit sizing */
+            height: 100vh;
+            z-index: 1;
+        }
+        #ui-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+        #menu-button, #sidebar {
+            pointer-events: auto;
+        }
+        #sidebar {
+            transition: transform 0.3s ease-in-out;
+            transform: translateX(-100%);
+            width: 350px;
+            max-width: 90vw; /* Ensure sidebar doesn't overflow on small screens */
+            overflow-y: auto;
+            /* will-change can hint to the browser about upcoming transformations */
+            will-change: transform;
+        }
+        #sidebar.open {
+            transform: translateX(0);
+        }
+        /* Style improvements for accessibility and performance */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #4a5568;
+            border-radius: 5px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #a3bffa;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #a3bffa;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <!--// Main application container with semantic and accessibility improvements //-->>
+    <main role="application">
+        
+        <!--// The WebGL canvas where the visualization is rendered. Sized by CSS to prevent layout shifts. //-->>
+        <canvas id="glCanvas" width="1920" height="1080"></canvas>
+
+        <div id="ui-container" class="p-4">
+            <header>
+                 <h1 class="sr-only">Whitecap Whirlpool Controls</h1> <!--// Screen-reader only heading //--->
+                 <button id="menu-button" aria-label="Open controls menu" aria-controls="sidebar" aria-expanded="false" class="absolute top-4 left-4 z-30 p-2 rounded-md bg-gray-800 bg-opacity-50 hover:bg-opacity-75 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </header>
+
+            <aside id="sidebar" class="absolute top-0 left-0 h-full bg-gray-900 bg-opacity-90 backdrop-blur-sm shadow-lg p-6 z-20" aria-hidden="true">
+                <h2 class="text-2xl font-bold mb-6 text-center">CONTROLS</h2>
+                <div id="controls-container" class="space-y-4">
+                     <!--// Controls are dynamically generated by the application script //--->
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!--// JSON-LD Structured Data for enhanced SEO //-->>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Whitecap Whirlpool",
+      "description": "An interactive WebGL visualizer where users can manipulate parameters to create unique, mesmerizing abstract art in their browser.",
+      "url": "https://pirillo.com/arcade/whitecap-whirlpool.html",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "All",
+      "author": {
+        "@type": "Person",
+        "name": "Chris Pirillo",
+        "url": "https://chris.pirillo.com/"
+      },
+      "image": "https://pirillo.com/arcade/images/whitecap-whirlpool.png",
+      "screenshot": "https://pirillo.com/arcade/images/whitecap-whirlpool.png",
+      "offers": {
+        "@type": "Offer",
+        "price": "0"
+      }
+    }
+    </script>
+    
+    <!--// WebGL Shaders: These are not executable JS but data for the renderer //-->>
+    <script id="vertex-shader" type="x-shader/x-vertex">
+        attribute vec2 a_position;
+        void main() {
+            gl_Position = vec4(a_position, 0.0, 1.0);
+        }
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        precision highp float;
+        // --- Uniforms for the refined controls ---
+        uniform vec2 u_resolution;
+        uniform float u_time;
+        uniform float u_time_mult;
+        uniform float u_zoom;
+        uniform float u_offset_x;
+        uniform float u_offset_y;
+        uniform float u_brightness;
+        uniform float u_hue;
+        uniform float u_detail;     // New uniform for detail level
+
+        // Function to convert HSV (Hue, Saturation, Value) to RGB
+        vec3 hsv2rgb(vec3 c) {
+            vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+            vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+            return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+        }
+
+        void main() {
+            vec4 o = vec4(0.0);
+            float e=0.0, R=0.0;
+            vec3 q=vec3(0.), p=vec3(0.);
+            
+            vec3 d=vec3(gl_FragCoord.yx/u_resolution.x+vec2(u_offset_x, u_offset_y), u_zoom);
+            
+            // Define base color in HSV using hue and a fixed saturation
+            vec3 base_hsv = vec3(0.05 + u_hue, 0.5, 1.0); // Saturation is now fixed at 0.5
+            vec3 final_color = hsv2rgb(base_hsv);
+
+            q.yz--;
+            for(int i = 0; i < 99; i++) {
+                // Using the new brightness and hue-shifted color
+                o += 0.023 - exp(-e * 3000.0) * u_brightness * vec4(final_color, 0.0);
+                
+                p=q+=d*e*R*0.15;
+                
+                p=vec3(log2(R=length(p)+0.0001),exp(-p.z/R+.5),p.y-u_time*u_time_mult);
+
+                e = --p.y;
+                float s = 1.0;
+                
+                // The new detail uniform controls the shape of the noise
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+                e -= 0.055 - abs(dot(cos(p.xxx*s),-cos(u_time-p*s)))/s*u_detail; s*=2.0;
+            }
+            gl_FragColor = o;
+        }
+    </script>
+
+    <!--// Main Application Script: MODIFIED to remove saturation control //-->>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('glCanvas');
+            const gl = canvas.getContext('webgl');
+            
+            // --- Controls object updated: Saturation removed ---
+            const controls = {
+                time_mult:    { label: 'Time Speed', value: 0.5, min: -2, max: 2, step: 0.01, uniform: 'u_time_mult' },
+                zoom:         { label: 'Zoom', value: 0.8, min: 0.7, max: 1.4, step: 0.01, uniform: 'u_zoom' },
+                offset_x:     { label: 'Offset X', value: 0.7, min: -2, max: 2, step: 0.01, uniform: 'u_offset_x' },
+                offset_y:     { label: 'Offset Y', value: 0.0, min: -2, max: 2, step: 0.01, uniform: 'u_offset_y' },
+                brightness:   { label: 'Brightness', value: 0.045, min: 0.035, max: 0.075, step: 0.0001, uniform: 'u_brightness' },
+                hue:          { label: 'Hue', value: 0.0, min: 0.0, max: 1.0, step: 0.01, uniform: 'u_hue' },
+                detail:       { label: 'Detail', value: 0.15, min: 0.05, max: 0.4, step: 0.01, uniform: 'u_detail' },
+            };
+            
+            const uniformLocations = {};
+            let program;
+            let startTime = Date.now();
+
+            function createControls() {
+                const container = document.getElementById('controls-container');
+                container.innerHTML = '';
+                for (const key in controls) {
+                    const c = controls[key];
+                    const controlEl = document.createElement('div');
+                    controlEl.className = 'space-y-2';
+                    
+                    const labelContainer = document.createElement('div');
+                    labelContainer.className = 'flex justify-between items-center text-sm';
+                    
+                    const label = document.createElement('label');
+                    label.htmlFor = key;
+                    label.textContent = c.label;
+                    labelContainer.appendChild(label);
+                    
+                    const valueSpan = document.createElement('span');
+                    valueSpan.id = `${key}-value`;
+                    valueSpan.textContent = parseFloat(c.value).toFixed(c.step < 0.01 ? 4 : 2);
+                    valueSpan.className = 'text-cyan-300';
+                    labelContainer.appendChild(valueSpan);
+                    
+                    const slider = document.createElement('input');
+                    slider.type = 'range';
+                    slider.id = key;
+                    slider.min = c.min;
+                    slider.max = c.max;
+                    slider.step = c.step;
+                    slider.value = c.value;
+                    
+                    slider.addEventListener('input', (e) => {
+                        const val = parseFloat(e.target.value);
+                        controls[key].value = val;
+                        valueSpan.textContent = val.toFixed(c.step < 0.01 ? 4 : 2);
+                    });
+                    
+                    controlEl.appendChild(labelContainer);
+                    controlEl.appendChild(slider);
+                    container.appendChild(controlEl);
+                }
+            }
+
+            function createShader(gl, type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+                console.error(`Shader Error (${type === gl.VERTEX_SHADER ? 'Vert' : 'Frag'}):`, gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+
+            function createProgram(gl, vertexShader, fragmentShader) {
+                const p = gl.createProgram();
+                gl.attachShader(p, vertexShader);
+                gl.attachShader(p, fragmentShader);
+                gl.linkProgram(p);
+                if (gl.getProgramParameter(p, gl.LINK_STATUS)) return p;
+                console.error('Program Error:', gl.getProgramInfoLog(p));
+                gl.deleteProgram(p);
+                return null;
+            }
+
+            function setup() {
+                if (!gl) { 
+                    document.body.innerHTML = '<div style="text-align: center; padding: 50px; color: white;">WebGL is not supported by your browser. Please use a modern browser like Chrome or Firefox.</div>';
+                    return; 
+                }
+                
+                createControls();
+
+                const vertexShader = createShader(gl, gl.VERTEX_SHADER, document.getElementById('vertex-shader').text);
+                const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, document.getElementById('fragment-shader').text);
+                program = createProgram(gl, vertexShader, fragmentShader);
+                if (!program) return;
+
+                const positionAttributeLocation = gl.getAttribLocation(program, 'a_position');
+                uniformLocations.resolution = gl.getUniformLocation(program, 'u_resolution');
+                uniformLocations.time = gl.getUniformLocation(program, 'u_time');
+                
+                for (const key in controls) {
+                    uniformLocations[key] = gl.getUniformLocation(program, controls[key].uniform);
+                }
+
+                const positionBuffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+                gl.useProgram(program);
+                gl.enableVertexAttribArray(positionAttributeLocation);
+                gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+                gl.vertexAttribPointer(positionAttributeLocation, 2, gl.FLOAT, false, 0, 0);
+            }
+
+            function render() {
+                const displayWidth  = gl.canvas.clientWidth;
+                const displayHeight = gl.canvas.clientHeight;
+                if (gl.canvas.width !== displayWidth || gl.canvas.height !== displayHeight) {
+                    gl.canvas.width  = displayWidth;
+                    gl.canvas.height = displayHeight;
+                    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+                }
+                
+                if (program) {
+                    gl.useProgram(program);
+                    
+                    gl.uniform2f(uniformLocations.resolution, gl.canvas.width, gl.canvas.height);
+                    gl.uniform1f(uniformLocations.time, (Date.now() - startTime) / 1000.0);
+                    
+                    // Set all control uniforms from the sliders
+                    gl.uniform1f(uniformLocations.time_mult, controls.time_mult.value);
+                    gl.uniform1f(uniformLocations.zoom, controls.zoom.value);
+                    gl.uniform1f(uniformLocations.offset_x, controls.offset_x.value);
+                    gl.uniform1f(uniformLocations.offset_y, controls.offset_y.value);
+                    gl.uniform1f(uniformLocations.brightness, controls.brightness.value);
+                    gl.uniform1f(uniformLocations.hue, controls.hue.value);
+                    gl.uniform1f(uniformLocations.detail, controls.detail.value);
+
+                    gl.drawArrays(gl.TRIANGLES, 0, 6);
+                }
+
+                requestAnimationFrame(render);
+            }
+            
+            const menuButton = document.getElementById('menu-button');
+            const sidebar = document.getElementById('sidebar');
+
+            menuButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = sidebar.classList.toggle('open');
+                menuButton.setAttribute('aria-expanded', isOpen);
+                sidebar.setAttribute('aria-hidden', !isOpen);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && !menuButton.contains(e.target)) {
+                    sidebar.classList.remove('open');
+                    menuButton.setAttribute('aria-expanded', 'false');
+                    sidebar.setAttribute('aria-hidden', 'true');
+                }
+            });
+
+            setup();
+            requestAnimationFrame(render);
+        });
+    </script>
+</body>
+</html>
